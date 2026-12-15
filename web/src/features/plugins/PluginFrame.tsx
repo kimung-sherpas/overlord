@@ -223,6 +223,9 @@ function Screen({
   useEffect(
     () =>
       onStreamHeard((heard) => {
+        if (heard.kind === "artifact") {
+          return;
+        }
         const topics =
           heard.kind === "resync"
             ? [...subscribed.current]

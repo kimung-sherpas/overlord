@@ -2,13 +2,15 @@
  * The dock's owner, mounted once by the shell: one `DockState` in a reducer (rules in `state.ts`), remembered per workspace
  * in this browser, the URL's `file`, `line` and `artifact` taken into it, the frame it is measured against, and the
  * three things a page hands the dock: the items its list opens as tabs (`ItemSlot`), a chat's cite function and the
- * opener for a path in a message. Everything the dock draws and everything that drives it reads `useDock()`; a consumer
+ * opener for a path in a message. An artifact the change stream says was published opens in the Artifacts tab, the focus
+ * left where it is. Everything the dock draws and everything that drives it reads `useDock()`; a consumer
  * of one concern reads its narrow hook instead (`useDockLayoutOrNull`, `useDockItemsOrNull`, `useDockTerminalsOrNull`,
  * `useDockPromptsOrNull`, `useDockCites`), which changes only when that concern does.
  */
 
 import type { ResolvedFile } from "@overlord/api/files/resolve";
 import { pluginsQuery } from "@overlord/api/plugins/query";
+import { onStreamHeard } from "@overlord/api/shell/topicBus";
 import type { Citation, CiteChannel, CiteSink } from "@overlord/core/chat/cite";
 import {
   type DockItem,
@@ -76,6 +78,8 @@ export type DockApi = {
   readonly closeFiles: () => void;
   /** Opens artifact `id` in the Artifacts tab and pushes `?artifact=` onto the URL. */
   readonly openArtifact: (id: string) => void;
+  /** `openArtifact` without taking the focus: an artifact a session just published, shown where the user is. */
+  readonly showArtifact: (id: string) => void;
   readonly closeArtifacts: () => void;
   /** Opens the notification centre as a tab and shows it. */
   readonly openNotifications: () => void;
@@ -336,6 +340,19 @@ export function DockProvider({
       }
     };
   }, []);
+
+  // A session of the workspace published an artifact: it shows here, in the window the user already has open.
+  const showPublished = useEffectEvent((id: string) => dock.showArtifact(id));
+  useEffect(() => {
+    if (!enabled) {
+      return;
+    }
+    return onStreamHeard((heard) => {
+      if (heard.kind === "artifact") {
+        showPublished(heard.id);
+      }
+    });
+  }, [enabled]);
 
   const { activate, items, state } = dock;
   // A tab shown by the user selects its row on the page that owns it; the page draws the panel in the tab's body.

@@ -2,7 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { createContext, useEffect, useState } from "react";
 import { type EventStream, platform } from "../platform";
 import { openEventStream } from "../stream";
-import { changedTopics, invalidateTopics } from "./changes";
+import { changedTopics, invalidateTopics, publishedArtifact } from "./changes";
 import { publishStreamHeard } from "./topicBus";
 
 /** How long after a refused or silent stream the next one is opened. */
@@ -18,12 +18,17 @@ export const StreamStateContext = createContext<StreamState>({ lostSince: null }
 
 /**
  * Workspace `project`'s change stream (`GET /api/stream`): each `changed` event invalidates its topics' queries, so a
- * page reads again only what overlordd says changed. The first open invalidates nothing; an open that follows a time
+ * page reads again only what overlordd says changed. Each `artifact` event (a session published one) reads the artifacts
+ * again and is told on the topic bus, for the dock to show it; `opensArtifacts: false` (a page showing one artifact
+ * alone) asks for none, and overlordd does not count the page as one that shows them. The first open invalidates nothing; an open that follows a time
  * without a stream (a drop, a hidden tab) invalidates every query. The transport reopens a dropped stream itself; one it
  * gives up on (a refusal) or one silent past `SILENT_MS` is closed here and opened again after `RETRY_MS`. A background app
  * holds no stream: a browser opens at most 6 HTTP/1.1 connections per origin, the chats' streams among them.
  */
-export function useChangeStream(project: string): StreamState {
+export function useChangeStream(
+  project: string,
+  { opensArtifacts = true }: { readonly opensArtifacts?: boolean } = {},
+): StreamState {
   const queryClient = useQueryClient();
   const [lostSince, setLostSince] = useState<number | null>(null);
   useEffect(() => {
@@ -58,8 +63,10 @@ export function useChangeStream(project: string): StreamState {
         missed = true;
         return;
       }
-      const query = new URLSearchParams({ project });
-      source = openEventStream(`/api/stream?${query}`, ["ping", "changed"], {
+      const query = new URLSearchParams(
+        opensArtifacts ? { project } : { opens_artifacts: "false", project },
+      );
+      source = openEventStream(`/api/stream?${query}`, ["ping", "changed", "artifact"], {
         onError: (closed) => {
           lost();
           if (closed) {
@@ -72,6 +79,12 @@ export function useChangeStream(project: string): StreamState {
             const topics = changedTopics(event.data);
             void invalidateTopics(queryClient, project, topics);
             publishStreamHeard({ kind: "topics", topics });
+          } else if (event.name === "artifact") {
+            const published = publishedArtifact(event.data);
+            if (published !== null) {
+              void queryClient.invalidateQueries({ queryKey: artifactsKey(project) });
+              publishStreamHeard({ kind: "artifact", ...published });
+            }
           }
         },
         onOpen: () => {
@@ -103,6 +116,6 @@ export function useChangeStream(project: string): StreamState {
       unsubscribe();
       close();
     };
-  }, [project, queryClient]);
+  }, [project, queryClient, opensArtifacts]);
   return { lostSince };
 }

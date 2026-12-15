@@ -67,7 +67,7 @@ describe("the change stream", () => {
     expect(streams.all).toHaveLength(1);
     const source = streams.last();
     expect(source.url).toBe("http://workspace.test/api/stream?project=%2Fp");
-    expect(source.names).toEqual(["ping", "changed"]);
+    expect(source.names).toEqual(["ping", "changed", "artifact"]);
     hook.unmount();
     expect(source.closed).toBe(true);
   });
@@ -85,6 +85,29 @@ describe("the change stream", () => {
     await waitFor(() => expect(stale(SNAPSHOT)).toBe(true));
     expect(stale(STATUS)).toBe(true);
     expect(stale(PROCESSES)).toBe(false);
+  });
+
+  it("tells the listeners which artifact a session published, ignoring an event that does not fit", () => {
+    const heard: StreamHeard[] = [];
+    const stop = onStreamHeard((h) => heard.push(h));
+    mount();
+    const source = streams.last();
+    act(() => {
+      source.open();
+      source.emit("artifact", JSON.stringify({ id: "art-1", session: "Ann" }));
+      source.emit("artifact", JSON.stringify({ nope: true }));
+    });
+    stop();
+    expect(heard).toEqual([{ id: "art-1", kind: "artifact", session: "Ann" }]);
+  });
+
+  it("asks overlordd for no published artifacts when the page shows one alone", () => {
+    const wrapper = ({ children }: { readonly children: ReactNode }) =>
+      createElement(QueryClientProvider, { client: new QueryClient() }, children);
+    renderHook(() => useChangeStream(P, { opensArtifacts: false }), { wrapper });
+    expect(streams.last().url).toBe(
+      "http://workspace.test/api/stream?opens_artifacts=false&project=%2Fp",
+    );
   });
 
   it("tells the topic listeners what each change named, and that a reopen after a drop may have missed some", () => {

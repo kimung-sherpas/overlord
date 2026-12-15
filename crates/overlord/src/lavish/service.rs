@@ -1,5 +1,6 @@
 //! What publishing, framing and ending an artifact do. The routes (`api::routes::artifacts`) check who calls; this checks
-//! the file, talks to lavish through the adapter, keeps the row and the Brief pin.
+//! the file, talks to lavish through the adapter, keeps the row and the Brief pin, and tells the workspace's open pages to
+//! show what was published.
 
 use std::io::Read as _;
 use std::path::{Path, PathBuf};
@@ -13,6 +14,7 @@ use overlord_db::Db;
 use super::adapter;
 use super::capability::Grant;
 use super::runtime::Endpoint;
+use super::shows::Shown;
 use super::store::{self, Artifact, ArtifactState, NewArtifact};
 use crate::api::{ApiDeps, ApiError};
 use crate::pins::{KeptAction, PinInput, Store as Pins, fit_title};
@@ -30,6 +32,8 @@ pub struct Published {
     pub id: String,
     pub title: String,
     pub url: String,
+    /// An Overlord page of the workspace was open and was told to show it.
+    pub shown: bool,
 }
 
 /// The web app's link to the artifact: the author's chat with the panel open.
@@ -230,10 +234,16 @@ pub async fn publish(deps: &ApiDeps, author: &Author, file: &str) -> Result<Publ
         deps.now(),
     )?;
     keep_pin(deps, &artifact, true)?;
+    let shown = deps.artifact_shows.show(Shown {
+        workspace: artifact.workspace.clone(),
+        session: artifact.session.clone(),
+        id: artifact.id.clone(),
+    });
     Ok(Published {
         url: app_url(deps, &artifact.session, &artifact.id),
         title: artifact.title,
         id: artifact.id,
+        shown,
     })
 }
 

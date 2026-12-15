@@ -104,8 +104,9 @@ Primary key `(workspace, id)`. One `open` row per `(workspace, file)`.
 3. `ensure()`, then `POST /api/sessions {file, reopen: true}` on lavish (§7). It stores lavish's `key`.
 4. Inserts or reopens the row: the same file republished while open is the same artifact; republished after it ended, the row goes back to `open`.
 5. Pins it in the Brief (below) and answers `{id, title, url}`, `url` being the web app's link to the author's chat with the panel open.
+6. Sends an `artifact` event `{id, session}` on the change stream of every open Overlord shell of the workspace (`lavish::shows`); each opens it in its dock's Artifacts tab, where the user already is, without taking the focus. The answer's `shown` says whether such a page was open.
 
-The command prints the id, the link, and this paragraph, which replaces lavish's polling instructions:
+When `shown`, the command prints the id and tells the agent the artifact is open in the user's window, not to open or paste its link. Otherwise it prints the link, to give the user, never to open. Then this paragraph, which replaces lavish's polling instructions:
 
 > The user's feedback arrives as messages in your chat, each part headed `[cite · artifact <id> · …]`. Do not run `lavish-axi poll` or `reply`: answer in your chat, and edit the file to change the artifact; the viewer reloads by itself.
 

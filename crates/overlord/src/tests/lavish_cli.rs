@@ -138,7 +138,8 @@ async fn publishing_prints_the_id_the_link_and_where_the_feedback_arrives_then_e
     // The link is the web app's (`lavish_deps` puts it at `ORIGIN`), never the API's loopback address.
     assert!(
         out.starts_with(&format!(
-            "artifact {id}: Billing options\nlink: http://workspace.test/sessions/Ann?artifact={id}\n\n"
+            "artifact {id}: Billing options\nlink: http://workspace.test/sessions/Ann?artifact={id}\n{}\n\n",
+            crate::cli::lavish::UNSHOWN_NOTE
         )),
         "{out}"
     );

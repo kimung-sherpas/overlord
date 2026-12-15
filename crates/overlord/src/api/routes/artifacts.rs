@@ -44,6 +44,8 @@ pub struct PublishedView {
     pub title: String,
     /// The web app's link to the author's chat with the artifact's panel open.
     pub url: String,
+    /// An Overlord page of the workspace was open and now shows the artifact: the link need not be opened.
+    pub shown: bool,
 }
 
 #[derive(Debug, Serialize, ToSchema)]
@@ -178,6 +180,7 @@ async fn publish(
         id: published.id.clone(),
         title: published.title,
         url: published.url,
+        shown: published.shown,
     })?
     .detail(published.id))
 }

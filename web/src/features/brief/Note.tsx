@@ -36,6 +36,7 @@ import { AnimatedItem } from "@/components/ui/animated-list";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { useDock } from "@/features/dock/DockProvider";
+import { useAppLinkClick } from "@/lib/appLink";
 import { copyText, useCopy } from "@/lib/copy";
 import { postNotice } from "@/lib/notify";
 import { MarkDone } from "./MarkDone";
@@ -260,6 +261,24 @@ function CiteNote({ pin }: { readonly pin: PinView }) {
   );
 }
 
+/** One of a note's links: a page of this app opens in place, any other in a new tab, which it says. */
+function NoteLink({ link }: { readonly link: string }) {
+  const inApp = useAppLinkClick(link);
+  const className = `inline-flex w-fit max-w-full min-w-0 items-center gap-1 text-xs text-primary underline underline-offset-2 pointer-coarse:min-h-11 ${ROW_FOCUS}`;
+  const words = <span className="min-w-0 truncate">{shortLink(link)}</span>;
+  return inApp === null ? (
+    <a className={className} href={link} rel="noreferrer" target="_blank" title={link}>
+      {words}
+      <ExternalLinkIcon aria-hidden="true" className="size-3 shrink-0" />
+      <span className="sr-only">(opens in a new tab)</span>
+    </a>
+  ) : (
+    <a className={className} href={link} onClick={inApp} title={link}>
+      {words}
+    </a>
+  );
+}
+
 /** A note's body: its Markdown (minus a first paragraph that only repeats the title), its command and its links, each a block of its own. */
 function NoteDetails({ pin, now }: { readonly pin: PinView; readonly now: number }) {
   const body = noteBody(pin);
@@ -277,18 +296,7 @@ function NoteDetails({ pin, now }: { readonly pin: PinView; readonly now: number
       {pin.links.length === 0 ? null : (
         <div className="flex max-w-full min-w-0 flex-col items-start gap-1">
           {pin.links.map((link) => (
-            <a
-              className={`inline-flex w-fit max-w-full min-w-0 items-center gap-1 text-xs text-primary underline underline-offset-2 pointer-coarse:min-h-11 ${ROW_FOCUS}`}
-              href={link}
-              key={link}
-              rel="noreferrer"
-              target="_blank"
-              title={link}
-            >
-              <span className="min-w-0 truncate">{shortLink(link)}</span>
-              <ExternalLinkIcon aria-hidden="true" className="size-3 shrink-0" />
-              <span className="sr-only">(opens in a new tab)</span>
-            </a>
+            <NoteLink key={link} link={link} />
           ))}
         </div>
       )}

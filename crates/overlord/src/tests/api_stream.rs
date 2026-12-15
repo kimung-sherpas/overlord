@@ -51,8 +51,13 @@ pub(crate) struct Wire {
 
 impl Wire {
     pub(crate) async fn open(api: &Router) -> Wire {
+        Wire::open_at(api, STREAM).await
+    }
+
+    /// A stream at `uri`, a `/api/stream?…` with its own query.
+    pub(crate) async fn open_at(api: &Router, uri: &str) -> Wire {
         let mut req = Request::builder()
-            .uri(STREAM)
+            .uri(uri)
             .header("authorization", format!("Bearer {TOKEN}"))
             .body(Body::empty())
             .unwrap();
@@ -92,6 +97,18 @@ impl Wire {
             let frame = tokio::time::timeout_at(deadline, read).await.ok()??;
             if let Ok(data) = frame.unwrap().into_data() {
                 self.text.push_str(std::str::from_utf8(&data).unwrap());
+            }
+        }
+    }
+
+    /// The data of the next `artifact` event within `wait`, other events skipped; `None` when none came.
+    pub(crate) async fn artifact(&mut self, wait: Duration) -> Option<Value> {
+        let deadline = tokio::time::Instant::now() + wait;
+        loop {
+            let left = deadline.saturating_duration_since(tokio::time::Instant::now());
+            let (event, data) = self.next(left).await?;
+            if event == "artifact" {
+                return Some(data);
             }
         }
     }

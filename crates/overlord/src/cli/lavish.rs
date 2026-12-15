@@ -17,6 +17,12 @@ use crate::lavish::wrapper::{COMMANDS, HELP_PREAMBLE, Refusal, with_block};
 /// What publishing prints after the id and the link, in place of lavish's polling instructions. `{id}` is the artifact's.
 pub const FEEDBACK_NOTE: &str = "The user's feedback arrives as messages in your chat, each part headed `[cite · artifact {id} · …]`. Do not run `lavish-axi poll` or `reply`: answer in your chat, and edit the file to change the artifact; the viewer reloads by itself.";
 
+/// What publishing prints when an Overlord page of the workspace was open and now shows the artifact.
+pub const SHOWN_NOTE: &str = "It is open in the user's Overlord window now. Do not open its link or paste it in your reply: name the artifact by its title.";
+
+/// What publishing prints under the link when no Overlord page of the workspace is open.
+pub const UNSHOWN_NOTE: &str = "No Overlord window of this workspace is open: give the user this link, and do not open it yourself.";
+
 const USAGE: &str = "usage: overlord lavish <html-file> [--no-open] [--no-gate] [--reopen]\n       overlord lavish end <html-file>\n       overlord lavish design | playbook [id] | export <html-file> [--out <path>] | libraries [--search <text>]\n       overlord lavish --help";
 
 /// A publish may start lavish up: a generous bound.
@@ -160,7 +166,7 @@ fn publish(env: &Env, file: &str) -> Result<String, Error> {
     Ok(format!(
         "artifact {id}: {title}\nlink: {url}\n\n{}\n",
         FEEDBACK_NOTE.replace("{id}", id)
-    ))
+    )
 }
 
 fn end(env: &Env, file: &str) -> Result<String, Error> {
@@ -322,10 +328,19 @@ pub fn run_with(
 mod tests {
     use crate::lavish::wrapper::Refusal;
 
-    use super::{Invocation, parse};
+    use super::{Invocation, parse, published_text};
 
     fn words(args: &[&str]) -> Vec<String> {
         args.iter().map(|a| (*a).to_owned()).collect()
+    }
+
+    fn answer(shown: bool) -> serde_json::Value {
+        serde_json::json!({
+            "id": "art-k3j9x2qd",
+            "title": "Billing options",
+            "url": "http://localhost:7380/sessions/Ann?artifact=art-k3j9x2qd",
+            "shown": shown,
+        })
     }
 
     #[test]

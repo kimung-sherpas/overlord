@@ -226,6 +226,10 @@ export function useDockController({
         pushSearch({ artifact: id }, false);
         requestFocus("artifacts");
       },
+      showArtifact: (id: string) => {
+        dispatch({ id, mode, type: "open-artifact" });
+        pushSearch({ artifact: id }, false);
+      },
       openFile,
       queueCite,
       openNotifications: () => {

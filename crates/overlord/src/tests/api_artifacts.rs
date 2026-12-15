@@ -125,6 +125,44 @@ async fn a_sessions_token_publishes_and_the_answer_names_the_id_the_title_and_th
 }
 
 #[tokio::test]
+async fn a_publish_with_no_overlord_page_open_is_not_shown() {
+    let rig = rig();
+    assert_eq!(publish(&rig, &rig.ann).await["shown"], false);
+}
+
+#[tokio::test]
+async fn a_publish_opens_in_the_workspaces_open_page_and_says_so() {
+    let rig = rig();
+    let mut page = Wire::open(&rig.app).await;
+    let answer = publish(&rig, &rig.ann).await;
+    assert_eq!(answer["shown"], true);
+    assert_eq!(
+        page.artifact(Duration::from_secs(2)).await,
+        Some(json!({ "id": answer["id"], "session": "Ann" }))
+    );
+}
+
+#[tokio::test]
+async fn a_page_that_opens_no_artifacts_is_neither_told_nor_counted() {
+    let rig = rig();
+    let mut alone = Wire::open_at(
+        &rig.app,
+        "/api/stream?project=%2Ftest%2Fworkspace&opens_artifacts=false",
+    )
+    .await;
+    assert_eq!(publish(&rig, &rig.ann).await["shown"], false);
+    assert_eq!(alone.artifact(Duration::from_millis(300)).await, None);
+}
+
+#[tokio::test]
+async fn a_closed_page_no_longer_counts_as_showing() {
+    let rig = rig();
+    drop(Wire::open(&rig.app).await);
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    assert_eq!(publish(&rig, &rig.ann).await["shown"], false);
+}
+
+#[tokio::test]
 async fn nobody_but_a_session_publishes() {
     let rig = rig();
     let body = json!({ "file": page(&rig) }).to_string();

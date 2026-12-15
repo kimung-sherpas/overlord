@@ -18,9 +18,10 @@ use tokio::time::{Instant, MissedTickBehavior, interval, interval_at};
 
 use super::events::{Alive, Pipe, data_of};
 use super::routes::panel::Processes;
-use super::schema::StreamChanged;
+use super::schema::{StreamArtifact, StreamChanged};
 use super::topics::{backstop, host_prints, is_artifact_topic, is_session_topic, workspace_prints};
 use super::{ApiError, Shared};
+use crate::lavish::shows::{Shown, ShowsSubscription};
 
 /// How often the fingerprints are taken while a stream is open.
 pub const TICK: Duration = Duration::from_secs(1);
@@ -288,11 +289,31 @@ fn changed_event(topics: &[String]) -> Event {
         }))
 }
 
+/// An `artifact` event: what was published, as `{"id", "session"}` (`schema::StreamArtifact`).
+fn artifact_event(shown: &Shown) -> Event {
+    Event::default()
+        .event("artifact")
+        .data(data_of(&StreamArtifact {
+            id: shown.id.clone(),
+            session: shown.session.clone(),
+        }))
+}
+
+/// The next artifact `shows` hears; never, for a page that does not open them.
+async fn next_shown(shows: &mut Option<ShowsSubscription>) -> Option<Arc<Shown>> {
+    match shows {
+        Some(shows) => shows.next().await,
+        None => std::future::pending().await,
+    }
+}
+
 /// `subscription` as an SSE answer: a `changed` event for each tick that found its workspace's or the host's topics
-/// moved, and a `ping` event every `heartbeat` (an event, not a comment: the page takes silence for a dropped stream),
-/// until the client goes or stops reading, the stream falls behind the tick, or a heartbeat finds `alive` false.
+/// moved, an `artifact` event for each artifact `shows` hears published, and a `ping` event every `heartbeat` (an event,
+/// not a comment: the page takes silence for a dropped stream), until the client goes or stops reading, the stream falls
+/// behind the tick, or a heartbeat finds `alive` false.
 pub fn changes_response(
     mut subscription: Subscription,
+    mut shows: Option<ShowsSubscription>,
     heartbeat: Duration,
     mut alive: Option<Alive>,
 ) -> Response {
@@ -315,6 +336,13 @@ pub fn changes_response(
                     // Behind the tick: the stream ends, and the page's reconnect reads everything again.
                     Err(_) => break,
                 },
+                published = next_shown(&mut shows) => {
+                    let Some(published) = published else {
+                        shows = None;
+                        continue;
+                    };
+                    artifact_event(&published)
+                },
                 _ = beat.tick() => {
                     // Logged out or expired since it opened: the stream ends, and a reconnect meets the gate's 401.
                     if alive.as_mut().is_some_and(|alive| !alive()) {
@@ -328,6 +356,7 @@ pub fn changes_response(
             }
         }
         drop(subscription);
+        drop(shows);
     });
     Sse::new(Pipe(rx)).into_response()
 }

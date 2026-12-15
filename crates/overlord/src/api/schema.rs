@@ -2470,6 +2470,28 @@ pub struct StreamChanged {
     pub topics: Vec<String>,
 }
 
+/// An `artifact` event of `GET /stream`: a session of the workspace just published artifact `id`, for the page to show.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct StreamArtifact {
+    pub id: String,
+    /// The session that published it.
+    pub session: String,
+}
+
+/// `GET /stream`'s query: the workspace, and whether this page opens what is published (the Overlord shell does; a page
+/// that shows one artifact alone does not).
+#[derive(Debug, Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
+pub struct StreamQuery {
+    #[serde(deserialize_with = "extract::text::<_, 1, ANY>")]
+    #[param(min_length = 1)]
+    pub project: String,
+    /// `true` when absent.
+    #[serde(default)]
+    #[param(nullable = false)]
+    pub opens_artifacts: Option<bool>,
+}
+
 /// An empty JSON object.
 #[derive(Debug, Serialize, ToSchema)]
 #[serde(deny_unknown_fields)]

@@ -325,6 +325,66 @@ describe("the right dock", () => {
     expect(router.state.location.search).not.toHaveProperty("artifact");
   });
 
+  it("opens an artifact a session publishes in the Artifacts tab of the window already open, the focus left where it was", async () => {
+    const router = await openAt("/");
+    await screen.findByRole("tab", { name: /^Brief/u });
+    const stream = await waitFor(() => {
+      const found = FakeEventSource.all.find((s) => s.url.includes("/api/stream?"));
+      expect(found).toBeDefined();
+      return found as FakeEventSource;
+    });
+    expect(stream.url).not.toContain("opens_artifacts");
+    stream.open();
+    const typing = document.createElement("textarea");
+    document.body.append(typing);
+    typing.focus();
+    artifacts = [
+      {
+        createdTs: 1_800_000_000,
+        endedTs: null,
+        file: "/w/.lavish/login/index.html",
+        id: "art-k3j9x2qd",
+        session: "Ann",
+        slug: "fix-login",
+        state: "open",
+        title: "Login redirect options",
+        updatedTs: 1_800_000_000,
+      },
+    ];
+    stream.emit("artifact", JSON.stringify({ id: "art-k3j9x2qd", session: "Ann" }));
+    const artifactsTab = await tab("Artifacts");
+    await waitFor(() => expect(artifactsTab.getAttribute("aria-selected")).toBe("true"));
+    expect(router.state.location.search).toMatchObject({ artifact: "art-k3j9x2qd" });
+    const panel = await screen.findByRole("tabpanel", { name: /^Artifacts/u });
+    await within(panel).findByTitle("Artifact: Login redirect options");
+    expect(document.activeElement).toBe(typing);
+    typing.remove();
+  });
+
+  it("shows one artifact alone, with no shell or dock, and asks the stream not to open published ones", async () => {
+    artifacts = [
+      {
+        createdTs: 1_800_000_000,
+        endedTs: null,
+        file: "/w/.lavish/login/index.html",
+        id: "art-k3j9x2qd",
+        session: "Ann",
+        slug: "fix-login",
+        state: "open",
+        title: "Login redirect options",
+        updatedTs: 1_800_000_000,
+      },
+    ];
+    await openAt("/artifact/art-k3j9x2qd");
+    await screen.findByRole("heading", { name: "Login redirect options" });
+    await screen.findByTitle("Artifact: Login redirect options");
+    expect(dock()).toBeNull();
+    expect(screen.queryByRole("navigation")).toBeNull();
+    const urls = FakeEventSource.all.map((s) => s.url).filter((u) => u.includes("/api/stream?"));
+    expect(urls).toHaveLength(1);
+    expect(urls[0]).toContain("opens_artifacts=false");
+  });
+
   it("is a sheet from the page head's button in a frame too narrow for the column", async () => {
     vi.restoreAllMocks();
     stubPaneWidth(900);

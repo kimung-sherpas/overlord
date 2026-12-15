@@ -22,6 +22,8 @@ use crate::plugins::bridge::{PluginBridgeToFrame, PluginBridgeToHost};
     info(title = "overlordd API", version = "0.5.0"),
     components(schemas(
         schema::EventsAfter,
+        // `GET /stream`'s `artifact` event: the route's body names its `changed` event only.
+        schema::StreamArtifact,
         // The plugin bridge's frames: no route carries them, and the web's types for them are generated from here.
         PluginBridgeToHost,
         PluginBridgeToFrame,

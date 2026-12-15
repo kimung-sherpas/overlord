@@ -23,6 +23,7 @@ import { type Components, Streamdown } from "streamdown";
 import { FileLink, FileOpener, useFileLinks } from "@/components/fileLinks";
 import { Tokens } from "@/components/highlight/Tokens";
 import { useHighlight } from "@/components/highlight/useHighlight";
+import { useAppLinkClick } from "@/lib/appLink";
 import { useCopy } from "@/lib/copy";
 import { Button } from "./ui/button";
 
@@ -110,7 +111,8 @@ function DocFigure({
 /**
  * A link: a path the chat may open draws as its `FileLink`, one it may not as its words; a link whose URL is still
  * streaming as its words in the link's colour. In a Markdown file a relative link leads from the file's folder: `#id`
- * to its heading, a picture drawn in place, another file opened in the panel. Any other opens a tab.
+ * to its heading, a picture drawn in place, another file opened in the panel. A page of this app opens in place; any
+ * other link opens a tab.
  */
 function Anchor({ node: _, href, children, ...props }: ComponentProps<"a"> & { node?: unknown }) {
   const links = useFileLinks();
@@ -143,7 +145,21 @@ function Anchor({ node: _, href, children, ...props }: ComponentProps<"a"> & { n
     );
   }
   return (
+    <WebLink href={href} {...props}>
+      {children}
+    </WebLink>
+  );
+}
+
+/** A URL: a page of this app opens in place (`useAppLinkClick`), any other in a tab. */
+function WebLink({ href, children, ...props }: ComponentProps<"a">) {
+  const inApp = useAppLinkClick(href);
+  return inApp === null ? (
     <a className={LINK} href={href} rel="noreferrer" target="_blank" {...props}>
+      {children}
+    </a>
+  ) : (
+    <a className={LINK} href={href} {...props} onClick={inApp}>
       {children}
     </a>
   );

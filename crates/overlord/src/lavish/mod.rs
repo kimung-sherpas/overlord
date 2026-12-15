@@ -10,6 +10,7 @@ pub mod clean;
 pub mod proxy;
 pub mod runtime;
 pub mod service;
+pub mod shows;
 pub mod status;
 pub mod store;
 pub mod tools;

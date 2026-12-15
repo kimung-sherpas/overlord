@@ -129,6 +129,8 @@ pub struct ApiDeps {
     pub lavish: Arc<Lavish>,
     /// The artifacts a viewer framed lately, whose files the change stream watches (`lavish::watch`).
     pub artifact_watch: Arc<crate::lavish::watch::Watch>,
+    /// The pages that open an artifact as it is published (`lavish::shows`).
+    pub artifact_shows: Arc<crate::lavish::shows::Shows>,
     /// The capabilities plugin frames load their files under (`plugins::frame`).
     pub plugins: Arc<crate::plugins::Plugins>,
     /// Each route group's test doubles.
@@ -216,6 +218,7 @@ impl ApiDeps {
             verbs,
             lavish,
             artifact_watch: Arc::default(),
+            artifact_shows: Arc::default(),
             plugins,
             seams: Seams::default(),
             generation: crate::vigie::events::Generation::default(),

@@ -9,7 +9,7 @@ import { userApprovalsQuery } from "../approvals/approvals";
 import { artifactsKey, frameKey } from "../artifacts/api";
 import { sessionLastRequestQuery, sessionStatusQuery } from "../chat/query";
 import { titlesKey } from "../chat/titles";
-import { zStreamChanged } from "../client/zod.gen";
+import { zStreamArtifact, zStreamChanged } from "../client/zod.gen";
 import { nodeApprovalsQuery } from "../node/approvals";
 import { pluginFramesKey, pluginSettingsKey, pluginsQuery } from "../plugins/query";
 import { processesQuery } from "../processes/query";
@@ -33,6 +33,20 @@ export function changedTopics(data: string): readonly string[] {
   }
   const read = zStreamChanged.safeParse(parsed);
   return read.success ? read.data.topics : [];
+}
+
+/** The artifact one `artifact` event says was published (`StreamArtifact`); null when its data does not fit. */
+export function publishedArtifact(
+  data: string,
+): { readonly id: string; readonly session: string } | null {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(data);
+  } catch {
+    return null;
+  }
+  const read = zStreamArtifact.safeParse(parsed);
+  return read.success ? read.data : null;
 }
 
 /**
