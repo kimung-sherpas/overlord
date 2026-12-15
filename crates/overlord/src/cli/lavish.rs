@@ -158,13 +158,20 @@ fn publish(env: &Env, file: &str) -> Result<String, Error> {
         TIMEOUT,
     )?;
     checked(status, &body)?;
-    let (id, title, url) = (
-        field(&body, "id"),
-        field(&body, "title"),
-        field(&body, "url"),
-    );
-    Ok(format!(
-        "artifact {id}: {title}\nlink: {url}\n\n{}\n",
+    Ok(published_text(&body))
+}
+
+/// What publishing prints from overlordd's answer: the id and title, then, when an Overlord page showed the artifact,
+/// that it is on screen and its link is not to be opened, else the link to give the user; then the feedback note.
+fn published_text(body: &Value) -> String {
+    let (id, title, url) = (field(body, "id"), field(body, "title"), field(body, "url"));
+    let where_ = if body.get("shown").and_then(Value::as_bool) == Some(true) {
+        SHOWN_NOTE.to_owned()
+    } else {
+        format!("link: {url}\n{UNSHOWN_NOTE}")
+    };
+    format!(
+        "artifact {id}: {title}\n{where_}\n\n{}\n",
         FEEDBACK_NOTE.replace("{id}", id)
     )
 }
@@ -341,6 +348,30 @@ mod tests {
             "url": "http://localhost:7380/sessions/Ann?artifact=art-k3j9x2qd",
             "shown": shown,
         })
+    }
+
+    #[test]
+    fn a_publish_an_open_page_shows_prints_no_link_to_open() {
+        let text = published_text(&answer(true));
+        assert!(
+            text.starts_with("artifact art-k3j9x2qd: Billing options\n"),
+            "{text}"
+        );
+        assert!(!text.contains("http://"), "{text}");
+        assert!(
+            text.contains("open in the user's Overlord window"),
+            "{text}"
+        );
+    }
+
+    #[test]
+    fn a_publish_no_page_showed_prints_the_link_for_the_user() {
+        let text = published_text(&answer(false));
+        assert!(
+            text.contains("link: http://localhost:7380/sessions/Ann?artifact=art-k3j9x2qd\n"),
+            "{text}"
+        );
+        assert!(text.contains("give the user this link"), "{text}");
     }
 
     #[test]

@@ -3987,7 +3987,7 @@
         ],
         "responses": {
           "200": {
-            "description": "The reads of the workspace and of the host that changed, as `changed` events naming their topics (`snapshot`, `sessions`, `todos`, `processes`, `usage`, `upgrade`, `preflight`, `mcp-auth`, `skills`, `mimic`, `artifacts`, `node-approvals`, `approvals`, per plugin `plugin:<id>` and `plugin-files:<id>`, per session `status:<session>` and `titles:<session>`, and per framed open artifact `artifact:<id>`), and a `ping` event every 15 s",
+            "description": "The reads of the workspace and of the host that changed, as `changed` events naming their topics (`snapshot`, `sessions`, `todos`, `processes`, `usage`, `upgrade`, `preflight`, `mcp-auth`, `skills`, `mimic`, `artifacts`, `node-approvals`, `approvals`, per plugin `plugin:<id>` and `plugin-files:<id>`, per session `status:<session>` and `titles:<session>`, and per framed open artifact `artifact:<id>`); unless `opens_artifacts=false`, an `artifact` event (`StreamArtifact`) for each artifact a session of the workspace publishes, for the page to show; and a `ping` event every 15 s",
             "content": {
               "text/event-stream": {
                 "schema": {
@@ -4025,6 +4025,15 @@
             "schema": {
               "type": "string",
               "minLength": 1
+            }
+          },
+          {
+            "name": "opens_artifacts",
+            "in": "query",
+            "description": "`true` when absent.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
             }
           }
         ]
@@ -25580,7 +25589,8 @@
         "required": [
           "id",
           "title",
-          "url"
+          "url",
+          "shown"
         ],
         "properties": {
           "id": {
@@ -25592,6 +25602,10 @@
           "url": {
             "type": "string",
             "description": "The web app's link to the author's chat with the artifact's panel open."
+          },
+          "shown": {
+            "type": "boolean",
+            "description": "An Overlord page of the workspace was open and now shows the artifact: the link need not be opened."
           }
         }
       },
@@ -29672,6 +29686,23 @@
             "type": "integer",
             "minimum": 0,
             "description": "The bytes the plugin holds in this workspace after the write."
+          }
+        }
+      },
+      "StreamArtifact": {
+        "type": "object",
+        "description": "An `artifact` event of `GET /stream`: a session of the workspace just published artifact `id`, for the page to show.",
+        "required": [
+          "id",
+          "session"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "session": {
+            "type": "string",
+            "description": "The session that published it."
           }
         }
       },

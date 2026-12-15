@@ -1,5 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { createContext, useEffect, useState } from "react";
+import { artifactsKey } from "../artifacts/api";
 import { type EventStream, platform } from "../platform";
 import { openEventStream } from "../stream";
 import { changedTopics, invalidateTopics, publishedArtifact } from "./changes";

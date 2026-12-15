@@ -1,6 +1,7 @@
 //! The artifact routes: who may publish, list, frame and end, over the real router, the fake lavish and the document's
 //! own schema (`api_support::send` checks each 2xx JSON answer against it).
 
+use crate::tests::api_stream::Wire;
 use crate::tests::api_support;
 use crate::tests::lavish_support;
 
